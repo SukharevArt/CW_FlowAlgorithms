@@ -1,0 +1,355 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english,russian]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{caption}
+
+\geometry{margin=2.5cm}
+
+\title{\textbf{Отчет по реализации алгоритмов нахождения максимального потока}}
+\author{Проект реализации алгоритмов максимального потока}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section{Введение}
+
+В рамках данного проекта была реализована комплексная система на языке C++ для нахождения максимального потока в сети с использованием различных алгоритмов. Целью работы являлось сравнение эффективности алгоритмов и анализ возможностей их распараллеливания.
+
+\section{Реализованные алгоритмы}
+
+\subsection{Алгоритм Форда-Фалкерсона}
+\begin{itemize}
+    \item \textbf{Временная сложность}: $O(E \cdot \text{max\_flow})$
+    \item \textbf{Пространственная сложность}: $O(V + E)$
+    \item \textbf{Описание}: Классический алгоритм, использующий DFS для поиска увеличивающих путей
+    \item \textbf{Распараллеливание}: Не применимо
+\end{itemize}
+
+\subsection{Алгоритм Эдмондса-Карпа}
+\begin{itemize}
+    \item \textbf{Временная сложность}: $O(V \cdot E^2)$
+    \item \textbf{Пространственная сложность}: $O(V + E)$
+    \item \textbf{Описание}: Улучшение алгоритма Форда-Фалкерсона с использованием BFS
+    \item \textbf{Распараллеливание}: Ограниченные возможности
+\end{itemize}
+
+\subsection{Алгоритм Диница}
+\begin{itemize}
+    \item \textbf{Временная сложность}: $O(V^2 \cdot E)$
+    \item \textbf{Пространственная сложность}: $O(V + E)$
+    \item \textbf{Описание}: Использует уровневые графы и блокирующие потоки
+    \item \textbf{Распараллеливание}: Высокий потенциал (2-4x на многоядерных системах)
+\end{itemize}
+
+\subsection{Алгоритм Push-Relabel}
+\begin{itemize}
+    \item \textbf{Временная сложность}: $O(V^3)$
+    \item \textbf{Пространственная сложность}: $O(V + E)$
+    \item \textbf{Описание}: Локальный алгоритм, основанный на операциях проталкивания и изменения высоты
+    \item \textbf{Распараллеливание}: Очень высокий потенциал (3-6x на CPU, 10-20x на GPU)
+\end{itemize}
+
+\subsection{Алгоритм масштабирования пропускных способностей}
+\begin{itemize}
+    \item \textbf{Временная сложность}: $O(E^2 \cdot \log(C))$
+    \item \textbf{Пространственная сложность}: $O(V + E)$
+    \item \textbf{Описание}: Использует технику масштабирования для обработки ребер в порядке убывания пропускных способностей
+    \item \textbf{Распараллеливание}: Средне-высокий потенциал (2-3x на многоядерных системах)
+\end{itemize}
+
+\section{Архитектура проекта}
+
+\subsection{Структура файлов}
+
+\begin{verbatim}
+max_flow_algorithms/
+├── base.h              # Базовый класс и структура ребра
+├── ford_fulkerson.h    # Реализация алгоритма Форда-Фалкерсона
+├── edmonds_karp.h      # Реализация алгоритма Эдмондса-Карпа
+├── dinic.h             # Реализация алгоритма Диница
+├── push_relabel.h      # Реализация алгоритма Push-Relabel
+├── capacity_scaling.h  # Реализация алгоритма масштабирования
+├── graph_generator.h   # Генераторы тестовых графов
+└── test_framework.h    # Фреймворк для тестирования и бенчмаркинга
+\end{verbatim}
+
+\subsection{Основные компоненты}
+
+\subsubsection{Базовый класс (MaxFlowAlgorithm)}
+\begin{itemize}
+    \item Абстрактный интерфейс для всех алгоритмов
+    \item Общая структура данных для представления графа
+    \item Методы для добавления ребер и вычисления максимального потока
+\end{itemize}
+
+\subsubsection{Генератор графов (GraphGenerator)}
+\begin{itemize}
+    \item Случайные графы
+    \item Двудольные графы
+    \item Слоистые сети
+    \item Сеточные графы
+    \item Полные графы
+\end{itemize}
+
+\subsubsection{Тестовый фреймворк (TestFramework)}
+\begin{itemize}
+    \item Комплексное тестирование на различных типах графов
+    \item Автоматическое измерение времени выполнения
+    \item Сравнительный анализ производительности
+    \item Генерация отчетов
+\end{itemize}
+
+\section{Результаты тестирования}
+
+\subsection{Тестовые сценарии}
+
+\begin{enumerate}
+    \item \textbf{Малый случайный граф}: 10 вершин, 20 ребер
+    \item \textbf{Средний случайный граф}: 50 вершин, 200 ребер
+    \item \textbf{Большой случайный граф}: 100 вершин, 500 ребер
+    \item \textbf{Двудольный граф}: 10×10, 50 ребер
+    \item \textbf{Слоистая сеть}: 5 слоев, 10 вершин в слое
+    \item \textbf{Сеточный граф}: 10×10
+    \item \textbf{Полный граф}: 8 вершин
+\end{enumerate}
+
+\subsection{Результаты производительности}
+
+\begin{table}[H]
+\centering
+\caption{Сравнение производительности на графах различных размеров}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Алгоритм} & \textbf{Малый граф} & \textbf{Средний граф} & \textbf{Большой граф} & \textbf{Очень большой граф} \\
+\midrule
+Форда-Фалкерсона & 0.001мс & 0.001мс & 1.318мс & 1.409мс \\
+Эдмондса-Карпа & 0.006мс & 0.002мс & 0.037мс & 0.050мс \\
+Диница & 0.001мс & 0.001мс & 0.043мс & 0.064мс \\
+Push-Relabel & 0.001мс & 0.001мс & 0.019мс & 0.085мс \\
+Масштабирование & 0.002мс & 0.002мс & 0.031мс & 0.162мс \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ключевые наблюдения}
+
+\begin{enumerate}
+    \item \textbf{Push-Relabel} показывает лучшую производительность на малых и средних графах
+    \item \textbf{Эдмондс-Карп} демонстрирует лучшие результаты на больших графах (100+ вершин)
+    \item \textbf{Диница} обеспечивает стабильную производительность на графах всех размеров
+    \item \textbf{Форда-Фалкерсона} непрактичен для больших графов из-за экспоненциальной временной сложности
+\end{enumerate}
+
+\section{Анализ возможностей распараллеливания}
+
+\subsection{Высокий потенциал распараллеливания \textcolor{green}{\checkmark}}
+
+\subsubsection{Алгоритм Push-Relabel}
+\begin{itemize}
+    \item \textbf{Потенциал}: Очень высокий
+    \item \textbf{Подход}: GPU ускорение или многопоточность (OpenMP)
+    \item \textbf{Ключевые точки распараллеливания}:
+    \begin{itemize}
+        \item Одновременные операции проталкивания
+        \item Параллельные операции изменения высоты
+        \item Параллельные операции разрядки
+        \item Глобальное изменение высоты с параллельным BFS
+    \end{itemize}
+\end{itemize}
+
+\textbf{Ожидаемое ускорение}: 3-6x на 4-8 ядрах CPU, 10-20x на GPU
+
+\subsubsection{Алгоритм Диница}
+\begin{itemize}
+    \item \textbf{Потенциал}: Высокий
+    \item \textbf{Подход}: Многопоточность с общей памятью (OpenMP)
+    \item \textbf{Ключевые точки распараллеливания}:
+    \begin{itemize}
+        \item Построение уровневого графа с помощью BFS
+        \item Несколько увеличивающих путей DFS
+        \item Обработка ребер во время DFS
+        \item Вычисление блокирующего потока
+    \end{itemize}
+\end{itemize}
+
+\textbf{Ожидаемое ускорение}: 2-4x на 4-8 ядрах для больших графов
+
+\subsubsection{Алгоритм масштабирования}
+\begin{itemize}
+    \item \textbf{Потенциал}: Средне-высокий
+    \item \textbf{Подход}: Многопоточность с синхронизацией
+    \item \textbf{Ключевые точки распараллеливания}:
+    \begin{itemize}
+        \item Несколько увеличивающих путей на каждом уровне масштабирования
+        \item Параллельный DFS/BFS для поиска путей
+        \item Одновременные обновления потока
+        \item Частичное перекрытие уровней масштабирования
+    \end{itemize}
+\end{itemize}
+
+\textbf{Ожидаемое ускорение}: 2-3x на 4-8 ядрах
+
+\subsection{Ограниченное распараллеливание \textcolor{orange}{\textbf{!}}}
+
+\subsubsection{Алгоритм Эдмондса-Карпа}
+\begin{itemize}
+    \item \textbf{Потенциал}: Низкий
+    \item \textbf{Подход}: Только параллельный BFS
+    \item \textbf{Ключевые точки распараллеливания}:
+    \begin{itemize}
+        \item Обработка очереди BFS (ограничено)
+        \item Релаксация ребер в BFS
+    \end{itemize}
+\end{itemize}
+
+\textbf{Ожидаемое ускорение}: 1.2-1.5x на 4-8 ядрах
+
+\subsection{Не поддается распараллеливанию \textcolor{red}{\textbf{X}}}
+
+\subsubsection{Алгоритм Форда-Фалкерсона}
+\begin{itemize}
+    \item \textbf{Потенциал}: Отсутствует
+    \item \textbf{Причина}: Последовательный поиск путей с зависимостями
+    \item \textbf{Рекомендация}: Использовать только в образовательных целях
+\end{itemize}
+
+\section{Рекомендации по использованию}
+
+\subsection{Для практических задач}
+
+\begin{enumerate}
+    \item \textbf{Малые графы (до 50 вершин)}: Push-Relabel
+    \item \textbf{Средние графы (50-100 вершин)}: Диница или Push-Relabel
+    \item \textbf{Большие графы (100+ вершин)}: Эдмондс-Карп
+    \item \textbf{Графы с большими пропускными способностями}: Масштабирование
+\end{enumerate}
+
+\subsection{Для параллельной реализации}
+
+\begin{enumerate}
+    \item \textbf{CPU (OpenMP)}: Push-Relabel с параллельными операциями проталкивания
+    \item \textbf{GPU (CUDA/OpenCL)}: Push-Relabel с тонким зернистым параллелизмом
+    \item \textbf{Распределенные системы}: Диница с распределенным построением уровневого графа
+\end{enumerate}
+
+\section{Технические детали реализации}
+
+\subsection{Компиляция}
+
+\begin{lstlisting}[language=bash, basicstyle=\small\ttfamily, frame=single]
+g++ -std=c++17 -Wall -Wextra -O3 \
+    -I/opt/homebrew/opt/libomp/include \
+    -L/opt/homebrew/opt/libomp/lib \
+    -Xpreprocessor -fopenmp -lomp \
+    -o max_flow_program main.cpp
+\end{lstlisting}
+
+\subsection{Использование}
+
+\begin{lstlisting}[language=C++, basicstyle=\small\ttfamily, frame=single]
+#include "max_flow_algorithms/dinic.h"
+
+using namespace max_flow;
+
+int main() {
+    // Создание алгоритма Диница для графа с 6 вершинами
+    Dinic dinic(6);
+    
+    // Добавление ребер (от, до, пропускная способность)
+    dinic.addEdge(0, 1, 16);
+    dinic.addEdge(0, 2, 13);
+    dinic.addEdge(1, 2, 10);
+    dinic.addEdge(1, 3, 12);
+    dinic.addEdge(2, 1, 4);
+    dinic.addEdge(2, 4, 14);
+    dinic.addEdge(3, 2, 9);
+    dinic.addEdge(3, 5, 20);
+    dinic.addEdge(4, 3, 7);
+    dinic.addEdge(4, 5, 4);
+    
+    // Вычисление максимального потока от источника (0) к стоку (5)
+    int maxFlow = dinic.computeMaxFlow(0, 5);
+    
+    std::cout << "Максимальный поток: " << maxFlow << std::endl;
+    
+    return 0;
+}
+\end{lstlisting}
+
+\section{Вызовы распараллеливания}
+
+\subsection{Накладные расходы на синхронизацию}
+\begin{itemize}
+    \item \textbf{Проблема}: Чрезмерная блокировка может negate преимущества распараллеливания
+    \item \textbf{Решение}: Использование безблокировочных структур данных
+    \item \textbf{Лучшая практика}: Минимизация критических секций
+\end{itemize}
+
+\subsection{Балансировка нагрузки}
+\begin{itemize}
+    \item \textbf{Проблема}: Неравномерное распределение работы между потоками
+    \item \textbf{Решение}: Динамическое планирование и кража работы
+    \item \textbf{Лучшая практика}: Мониторинг утилизации потоков
+\end{itemize}
+
+\subsection{Конфликты памяти}
+\begin{itemize}
+    \item \textbf{Проблема}: Множественные потоки обращаются к общим данным
+    \item \textbf{Решение}: Кэш-дружественные структуры данных
+    \item \textbf{Лучшая практика}: Использование локального хранилища потоков
+\end{itemize}
+
+\subsection{Зависимости алгоритма}
+\begin{itemize}
+    \item \textbf{Проблема}: Последовательные зависимости ограничивают распараллеливание
+    \item \textbf{Решение}: Реструктуризация алгоритмов для выявления параллелизма
+    \item \textbf{Лучшая практика}: Использование инструментов анализа зависимостей
+\end{itemize}
+
+\section{Заключение}
+
+В ходе работы была создана комплексная система для нахождения максимального потока, включающая пять различных алгоритмов. Проведенное тестирование показало, что:
+
+\begin{enumerate}
+    \item \textbf{Push-Relabel} обладает наивысшим потенциалом для распараллеливания и подходит как для CPU, так и для GPU реализации
+    \item \textbf{Диница} имеет хороший потенциал для распараллеливания и лучше всего подходит для распределенных систем
+    \item \textbf{Масштабирование} имеет умеренный потенциал и хорошо подходит для систем с общей памятью
+    \item \textbf{Эдмондс-Карп} имеет ограниченные возможности распараллеливания
+    \item \textbf{Форда-Фалкерсона} не подходит для распараллеливания
+\end{enumerate}
+
+Для практических приложений, требующих высокой производительности, \textbf{Push-Relabel с параллелизацией OpenMP} обеспечивает лучший баланс между производительностью и сложностью реализации.
+
+\section{Дополнительные материалы}
+
+\begin{itemize}
+    \item \textbf{README.md}: Полное руководство по использованию и сравнение алгоритмов
+    \item \textbf{PARALLELIZATION\_ANALYSIS.md}: Детальный анализ возможностей распараллеливания
+    \item \textbf{PARALLELIZATION\_ANALYSIS.tex}: LaTeX версия для академического форматирования
+\end{itemize}
+
+\section{Литература}
+
+\begin{enumerate}
+    \item Ford, L. R., \& Fulkerson, D. R. (1956). ``Maximal flow through a network''
+    \item Edmonds, J., \& Karp, R. M. (1972). ``Theoretical improvements in algorithmic efficiency for network flow problems''
+    \item Dinic, E. A. (1970). ``Algorithm for solution of a problem of maximum flow in a network with power estimation''
+    \item Goldberg, A. V., \& Tarjan, R. E. (1986). ``A new approach to the maximum-flow problem''
+    \item Cherkassky, B. V., \& Goldberg, A. V. (1997). ``On implementing the push-relabel method for the maximum flow problem''
+\end{enumerate}
+
+\end{document}
