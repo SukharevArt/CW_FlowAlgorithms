@@ -17,8 +17,8 @@ public:
     }
     
     int computeMaxFlow(int source, int sink) override {
-        resetFlows();
-        int maxFlow = 0;
+        resetFlows(source, sink);
+        long long maxFlow = 0;
         
         while (true) {
             // Find augmenting path using DFS
@@ -56,7 +56,7 @@ public:
             }
         }
         
-        return maxFlow;
+        return checkedFlowValue(maxFlow);
     }
     
     int getFlow(int from, int to) const override {

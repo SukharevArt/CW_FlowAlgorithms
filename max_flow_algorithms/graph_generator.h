@@ -3,6 +3,7 @@
 
 #include <vector>
 #include <random>
+#include <tuple>
 #include <algorithm>
 #include <iostream>
 

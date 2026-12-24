@@ -108,6 +108,7 @@ public:
         }
         
         std::string line;
+        numVertices = 0;
         source = 0;
         sink = -1;
         edges.clear();
@@ -115,6 +116,12 @@ public:
         while (std::getline(file, line)) {
             // Skip comments and empty lines
             if (line.empty() || line[0] == '#') {
+                if (line.rfind("# Vertices:", 0) == 0) {
+                    int declared;
+                    std::istringstream count(line.substr(11));
+                    if (!(count >> declared) || declared < 0) return false;
+                    numVertices = std::max(numVertices, declared);
+                }
                 // Parse source and sink from comments
                 if (line.find("Source:") != std::string::npos) {
                     size_t pos = line.find("Source:");
@@ -131,7 +138,8 @@ public:
             std::istringstream iss(line);
             int vertex;
             std::string arrow;
-            iss >> vertex >> arrow;
+            if (!(iss >> vertex >> arrow) || arrow != "->" || vertex < 0 ||
+                vertex == std::numeric_limits<int>::max()) return false;
             
             if (vertex >= numVertices) {
                 numVertices = vertex + 1;
@@ -145,6 +153,8 @@ public:
                     int to = std::stoi(neighbor.substr(0, paren_pos));
                     size_t end_paren = neighbor.find(')');
                     int capacity = std::stoi(neighbor.substr(paren_pos + 1, end_paren - paren_pos - 1));
+                    if (to < 0 || to == std::numeric_limits<int>::max()) return false;
+                    numVertices = std::max(numVertices, to + 1);
                     edges.emplace_back(vertex, to, capacity);
                 }
             }

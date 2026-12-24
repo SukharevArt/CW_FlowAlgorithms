@@ -306,6 +306,7 @@ public:
                 std::vector<double> times;
                 
                 for (const auto& result : results) {
+                    if (!result.success) continue;
                     algorithmNames.push_back(result.algorithmName);
                     maxFlows.push_back(result.maxFlow);
                     times.push_back(result.executionTimeMs);
@@ -324,7 +325,7 @@ public:
 private:
     template<typename AlgorithmType>
     TestResult testAlgorithm(const GraphData& graphData, const std::string& name) {
-        TestResult result;
+        TestResult result{};
         result.algorithmName = name;
         result.success = false;
         
@@ -342,6 +343,7 @@ private:
             auto end = std::chrono::high_resolution_clock::now();
             
             result.executionTimeMs = std::chrono::duration<double, std::milli>(end - start).count();
+            algorithm.verifyMaxFlow(graphData.source, graphData.sink, result.maxFlow);
             result.success = true;
             
         } catch (const std::exception& e) {

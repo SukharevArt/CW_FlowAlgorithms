@@ -9,84 +9,84 @@ namespace max_flow {
 
 class PushRelabel : public MaxFlowAlgorithm {
 public:
-    PushRelabel(int n) : MaxFlowAlgorithm(n) {
-        height.resize(n, 0);
-        excess.resize(n, 0);
-    }
-    
-    void addEdge(int from, int to, int capacity) {
-        MaxFlowAlgorithm::addEdge(from, to, capacity);
-    }
-    
+    struct Options {
+        bool initialGlobalRelabel = false;
+        bool gapRelabel = false;
+        bool periodicGlobalRelabel = false;
+    };
+
+    struct Statistics {
+        long long pushes = 0;
+        long long relabels = 0;
+        long long gaps = 0;
+        long long globalRelabels = 0;
+    };
+
+    explicit PushRelabel(int n) : PushRelabel(n, Options{}) {}
+    PushRelabel(int n, Options options) : MaxFlowAlgorithm(n), options(options) {}
+
+    using MaxFlowAlgorithm::addEdge;
+
+    const Statistics& statistics() const { return stats; }
+
     int computeMaxFlow(int source, int sink) override {
-        resetFlows();
-        std::fill(height.begin(), height.end(), 0);
-        std::fill(excess.begin(), excess.end(), 0);
-        
-        // Initialize: set source height to number of vertices
+        resetFlows(source, sink);
+        stats = {};
+        height.assign(numVertices, 0);
+        current.assign(numVertices, 0);
+        std::vector<long long> excess(numVertices, 0);
         height[source] = numVertices;
-        
-        // Push initial flow from source
         for (auto& edge : graph[source]) {
-            if (edge.capacity > 0) {
-                int flow = edge.capacity;
-                edge.flow = flow;
-                graph[edge.to][edge.rev].flow = -flow;
-                excess[edge.to] += flow;
-                excess[source] -= flow;
+            if (edge.to == source || edge.capacity == 0) continue;
+            edge.flow = edge.capacity;
+            graph[edge.to][edge.rev].flow = -edge.flow;
+            excess[edge.to] += edge.flow;
+            excess[source] -= edge.flow;
+        }
+
+        if (options.initialGlobalRelabel || options.periodicGlobalRelabel) initializeDistances(source, sink);
+        if (options.gapRelabel) countHeights();
+        long long lastGlobal = 0;
+        std::queue<int> active;
+        for (int u = 0; u < numVertices; ++u) {
+            if (u != source && u != sink && excess[u] > 0) active.push(u);
+        }
+
+        while (!active.empty()) {
+            int u = active.front();
+            active.pop();
+            // Finish discharging u, even if a partial push saturated its last admissible arc.
+            while (excess[u] > 0) {
+                if (current[u] == graph[u].size()) {
+                    relabel(u);
+                    continue;
+                }
+                auto& edge = graph[u][current[u]];
+                int residual = edge.capacity - edge.flow;
+                if (residual == 0 || height[u] != height[edge.to] + 1) {
+                    ++current[u];
+                    continue;
+                }
+                if (edge.to != source && edge.to != sink && excess[edge.to] == 0) {
+                    active.push(edge.to);
+                }
+                int amount = static_cast<int>(std::min<long long>(excess[u], residual));
+                edge.flow += amount;
+                graph[edge.to][edge.rev].flow -= amount;
+                excess[u] -= amount;
+                excess[edge.to] += amount;
+                ++stats.pushes;
+            }
+            if (options.periodicGlobalRelabel && !active.empty() && stats.relabels - lastGlobal >= numVertices) {
+                initializeDistances(source, sink);
+                std::fill(current.begin(), current.end(), 0);
+                if (options.gapRelabel) countHeights();
+                lastGlobal = stats.relabels;
             }
         }
-        
-        // Main loop: process vertices with excess flow
-        std::queue<int> q;
-        for (int i = 0; i < numVertices; i++) {
-            if (i != source && i != sink && excess[i] > 0) {
-                q.push(i);
-            }
-        }
-        
-        while (!q.empty()) {
-            int u = q.front();
-            q.pop();
-            
-            if (excess[u] == 0) continue;
-            
-            bool pushed = false;
-            for (auto& edge : graph[u]) {
-                if (excess[u] > 0 && edge.capacity - edge.flow > 0 && height[u] == height[edge.to] + 1) {
-                    int pushAmount = std::min(excess[u], edge.capacity - edge.flow);
-                    edge.flow += pushAmount;
-                    graph[edge.to][edge.rev].flow -= pushAmount;
-                    excess[u] -= pushAmount;
-                    excess[edge.to] += pushAmount;
-                    
-                    if (edge.to != source && edge.to != sink && excess[edge.to] == pushAmount) {
-                        q.push(edge.to);
-                    }
-                    
-                    pushed = true;
-                }
-            }
-            
-            if (!pushed && excess[u] > 0) {
-                // Relabel
-                int minHeight = std::numeric_limits<int>::max();
-                for (const auto& edge : graph[u]) {
-                    if (edge.capacity - edge.flow > 0) {
-                        minHeight = std::min(minHeight, height[edge.to]);
-                    }
-                }
-                
-                if (minHeight != std::numeric_limits<int>::max()) {
-                    height[u] = minHeight + 1;
-                    q.push(u);
-                }
-            }
-        }
-        
-        return excess[sink];
+        return checkedFlowValue(excess[sink]);
     }
-    
+
     int getFlow(int from, int to) const override {
         for (const auto& edge : graph[from]) {
             if (edge.to == to) {
@@ -115,8 +115,67 @@ public:
     }
 
 private:
+    Options options;
+    Statistics stats;
     std::vector<int> height;
-    std::vector<int> excess;
+    std::vector<int> heightCount;
+    std::vector<std::size_t> current;
+
+    void initializeDistances(int source, int sink) {
+        const int unreachable = numVertices + 1;
+        auto previous = height;
+        std::fill(height.begin(), height.end(), unreachable);
+        ++stats.globalRelabels;
+        height[source] = numVertices;
+        height[sink] = 0;
+        std::queue<int> pending;
+        pending.push(sink);
+        while (!pending.empty()) {
+            int v = pending.front();
+            pending.pop();
+            for (const auto& edge : graph[v]) {
+                const auto& incoming = graph[edge.to][edge.rev];
+                if (height[edge.to] == unreachable && incoming.flow < incoming.capacity) {
+                    height[edge.to] = height[v] + 1;
+                    pending.push(edge.to);
+                }
+            }
+        }
+        // Keep progress on vertices that are returning excess to the source.
+        for (int u = 0; u < numVertices; ++u) {
+            if (height[u] == unreachable) height[u] = std::max(unreachable, previous[u]);
+        }
+    }
+
+    void countHeights() {
+        heightCount.assign(2 * numVertices + 1, 0);
+        for (int h : height) ++heightCount[h];
+    }
+
+    void relabel(int u) {
+        int lowest = std::numeric_limits<int>::max();
+        for (const auto& edge : graph[u]) {
+            if (edge.flow < edge.capacity) lowest = std::min(lowest, height[edge.to]);
+        }
+        int old = height[u];
+        height[u] = lowest + 1;
+        current[u] = 0;
+        ++stats.relabels;
+        if (!options.gapRelabel) return;
+        ++heightCount[height[u]];
+        if (--heightCount[old] != 0 || old >= numVertices) return;
+
+        // No residual path to the sink can cross an empty height level.
+        ++stats.gaps;
+        for (int v = 0; v < numVertices; ++v) {
+            if (old < height[v] && height[v] < numVertices) {
+                --heightCount[height[v]];
+                height[v] = numVertices + 1;
+                ++heightCount[height[v]];
+                current[v] = 0;
+            }
+        }
+    }
 };
 
 } // namespace max_flow

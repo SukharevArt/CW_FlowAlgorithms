@@ -19,20 +19,14 @@ public:
     }
     
     int computeMaxFlow(int source, int sink) override {
-        resetFlows();
-        int maxFlow = 0;
-        
-        while (bfs(source, sink)) {
-            std::fill(iter.begin(), iter.end(), 0);
-            int flow;
-            while ((flow = dfs(source, sink, std::numeric_limits<int>::max())) > 0) {
-                maxFlow += flow;
-            }
-        }
-        
-        return maxFlow;
+        return checkedFlowValue(computeMaxFlow64(source, sink));
     }
-    
+
+    long long computeMaxFlow64(int source, int sink) {
+        resetFlows(source, sink);
+        return augment(source, sink);
+    }
+
     int getFlow(int from, int to) const override {
         for (const auto& edge : graph[from]) {
             if (edge.to == to) {
@@ -57,6 +51,24 @@ public:
                "3. Edge processing during DFS can be parallelized\n"
                "4. Blocking flow computation can use parallel techniques\n"
                "Best suited for shared-memory parallel systems with OpenMP.";
+    }
+
+protected:
+    // Continue from the existing feasible flow. Return the additional flow sent.
+    long long augment(int source, int sink, long long limit = std::numeric_limits<long long>::max()) {
+        long long maxFlow = 0;
+
+        while (maxFlow < limit && bfs(source, sink)) {
+            std::fill(iter.begin(), iter.end(), 0);
+            int flow;
+            while (maxFlow < limit) {
+                int bound = static_cast<int>(std::min<long long>(limit - maxFlow, std::numeric_limits<int>::max()));
+                flow = dfs(source, sink, bound);
+                if (flow == 0) break;
+                maxFlow += flow;
+            }
+        }
+        return maxFlow;
     }
 
 private:

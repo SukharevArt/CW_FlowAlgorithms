@@ -18,8 +18,8 @@ public:
     }
     
     int computeMaxFlow(int source, int sink) override {
-        resetFlows();
-        int maxFlow = 0;
+        resetFlows(source, sink);
+        long long maxFlow = 0;
         
         // Find maximum capacity to determine scaling factor
         int maxCapacity = 0;
@@ -31,7 +31,7 @@ public:
         
         // Start with largest power of 2 <= maxCapacity
         int delta = 1;
-        while (delta * 2 <= maxCapacity) {
+        while (delta <= maxCapacity / 2) {
             delta *= 2;
         }
         
@@ -70,7 +70,7 @@ public:
             delta /= 2;
         }
         
-        return maxFlow;
+        return checkedFlowValue(maxFlow);
     }
     
     int getFlow(int from, int to) const override {
